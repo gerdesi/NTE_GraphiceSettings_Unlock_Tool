@@ -13,6 +13,7 @@ except ImportError:
     from Cryptodome.Cipher import AES
 
 AES_KEY = b"UVbP6pjjw5KZhvddie3tfhg1pVkkveY8"
+IOS_AES_KEY = b"sWN82Iri1THa85S0GutxyjP59CjwW3MY"
 SPLIT_TOKEN = "|SPLIT|"
 PRESET_CONFIGS = {
     "cpu": (
@@ -425,8 +426,85 @@ class INIModifierApp:
         )
         btn_confirm.pack(fill=tk.X, pady=(15, 0))
         sub_window.deiconify()
+def decrypt_ios_ini_content(data: bytes) -> str:
+    """Decrypt an iOS file without changing the existing PC decoder."""
+    cipher = AES.new(IOS_AES_KEY, AES.MODE_ECB)
+    result = []
+    for line_number, line in enumerate(data.decode("utf-8-sig").splitlines(), 1):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            encrypted = base64.b64decode(line, validate=True)
+            if not encrypted or len(encrypted) % AES.block_size:
+                raise ValueError()
+            decrypted = cipher.decrypt(encrypted)
+            padding = decrypted[-1]
+            if not 1 <= padding <= AES.block_size or decrypted[-padding:] != bytes([padding]) * padding:
+                raise ValueError()
+            text = decrypted[:-padding].decode("utf-8")
+        except (ValueError, UnicodeError) as exc:
+            raise ValueError('第 {line} 行加密資料無效'.format(line=line_number)) from exc
+        result.extend(part for part in text.split(SPLIT_TOKEN) if part)
+    return "\n".join(result) + ("\n" if result else "")
+
+
+def decrypt_ios_files(root):
+    paths = filedialog.askopenfilenames(
+        parent=root, title='選擇 iOS INI 檔案', initialdir=str(Path.home() / "Desktop"),
+        filetypes=[('INI 檔案', "*.ini"), ('所有檔案', "*.*")],
+    )
+    if not paths:
+        return
+    folder = Path(sys.executable).resolve().parent if getattr(sys, "frozen", False) else Path(__file__).resolve().parent
+    count = 0
+    errors = []
+    for name in paths:
+        src = Path(name)
+        dst = folder / f"{src.stem}_decrypted.ini"
+        try:
+            if dst.exists():
+                raise FileExistsError('輸出檔案已存在')
+            text = decrypt_ios_ini_content(src.read_bytes())
+            with dst.open("x", encoding="utf-8", newline="\n") as output:
+                output.write(text)
+            count += 1
+        except Exception as exc:
+            errors.append(f"{src.name}: {exc}")
+    if count:
+        messagebox.showinfo('解密完成', '已將 {count} 個檔案儲存至：\n{folder}'.format(count=count, folder=folder), parent=root)
+    if errors:
+        messagebox.showerror('解密失敗', '以下檔案處理失敗：\n{details}'.format(details="\n".join(errors)), parent=root)
+
+
+def select_platform(root):
+    root.title('選擇功能')
+    root.resizable(False, False)
+    selected = tk.StringVar(value="")
+    ttk.Label(root, text='選擇功能').pack(padx=30, pady=(20, 10))
+    buttons = ttk.Frame(root)
+    buttons.pack(padx=20, pady=(0, 20))
+    ttk.Button(buttons, text='PC 畫質設定', command=lambda: selected.set("pc")).pack(side=tk.LEFT, padx=5)
+    ttk.Button(buttons, text='解密 iOS INI', command=lambda: selected.set("ios")).pack(side=tk.LEFT, padx=5)
+    root.protocol("WM_DELETE_WINDOW", lambda: selected.set("cancel"))
+    root.wait_variable(selected)
+    root.withdraw()
+    root.protocol("WM_DELETE_WINDOW", root.destroy)
+    for widget in root.winfo_children():
+        widget.destroy()
+    return selected.get()
+
+
 def main():
     root = tk.Tk()
+    platform = select_platform(root)
+    if platform == "ios":
+        decrypt_ios_files(root)
+        root.destroy()
+        return
+    if platform != "pc":
+        root.destroy()
+        return
     root.withdraw()
 
     target_dir = find_target_directory()
