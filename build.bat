@@ -32,7 +32,7 @@ goto menu
 :build_eng
 echo.
 echo [1/1] Building English version...
-pyinstaller --noconfirm --onefile --windowed --clean --icon=icon.ico --add-data "icon.ico;." NTE_GraphiceSerrings_Unlock_Tool.py
+pyinstaller --noconfirm --onefile --windowed --clean --icon=icon.ico --add-data "icon.ico;." NTE_GraphiceSettings_Unlock_Tool.py
 goto check_result
 
 :build_chs
@@ -50,7 +50,7 @@ goto check_result
 :build_all
 echo.
 echo [1/3] Building English version...
-pyinstaller --noconfirm --onefile --windowed --clean --icon=icon.ico --add-data "icon.ico;." NTE_GraphiceSerrings_Unlock_Tool.py
+pyinstaller --noconfirm --onefile --windowed --clean --icon=icon.ico --add-data "icon.ico;." NTE_GraphiceSettings_Unlock_Tool.py
 echo.
 echo [2/3] Building Simplified Chinese version...
 pyinstaller --noconfirm --onefile --windowed --clean --icon=icon.ico --add-data "icon.ico;." NTE_GraphiceSettings_Unlock_Tool_CHS.py
