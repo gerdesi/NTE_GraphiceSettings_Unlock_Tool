@@ -1,5 +1,6 @@
-# NTE_GraphiceSerrings_Unlock_Tool
-## Unlock hidden graphics settings for the PC version of Neverness to Everness
+# NTE_GraphiceSettings_Unlock_Tool
+## Unlock hidden graphics settings for the PC & iOS version of Neverness to Everness
+--Verify on the iPad version--
 ### Unlock
 - In-game native HDR
 - UE5 Lumen options
